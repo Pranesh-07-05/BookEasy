@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BookEasy</title>
+  <meta name="description" content="Book event tickets instantly with our AI-powered chatbot. Museums, exhibitions, tours and more." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ─── Auth Modal ─── -->
+<div id="authModal" class="modal-overlay hidden">
+  <div class="modal glass">
+    <button class="modal-close" id="closeAuthModal">✕</button>
+    <div class="modal-header">
+      <div class="modal-logo">🤖</div>
+      <h2 id="authTitle">Welcome Back</h2>
+      <p id="authSubtitle">Sign in to book tickets</p>
+    </div>
+    <div id="loginForm">
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="demo@chatbot.com" />
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="demo123" />
+      </div>
+      <div class="demo-hint">💡 Demo: demo@chatbot.com / demo123</div>
+      <button class="btn-primary" id="loginBtn">Sign In</button>
+      <p class="auth-switch">Don't have an account? <span id="switchToRegister">Register</span></p>
+    </div>
+    <div id="registerForm" class="hidden">
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="Your Name" />
+      </div>
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" id="regEmail" placeholder="you@example.com" />
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="regPassword" placeholder="Min. 6 characters" />
+      </div>
+      <button class="btn-primary" id="registerBtn">Create Account</button>
+      <p class="auth-switch">Already have an account? <span id="switchToLogin">Sign In</span></p>
+    </div>
+    <div id="authError" class="auth-error hidden"></div>
+  </div>
+</div>
+
+<!-- ─── QR Modal ─── -->
+<div id="qrModal" class="modal-overlay hidden">
+  <div class="modal glass qr-modal">
+    <button class="modal-close" id="closeQRModal">✕</button>
+    <div class="qr-content">
+      <h3>Your E-Ticket</h3>
+      <div id="qrTicketInfo"></div>
+      <div class="qr-frame">
+        <img id="qrCodeImg" src="" alt="QR Code" />
+      </div>
+      <p class="qr-hint">Show this QR code at the venue entry</p>
+      <button class="btn-primary" id="downloadQR">⬇ Download Ticket</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Voice Assistant Overlay ─── -->
+<div id="voiceOverlay" class="voice-overlay hidden">
+  <div class="voice-panel glass">
+    <button class="voice-close" id="closeVoice" onclick="closeVoiceAssistant()">✕</button>
+    <div class="voice-brand">BookEasy Voice</div>
+
+    <div class="voice-orb" id="voiceOrb">
+      <div class="voice-orb-ring ring1"></div>
+      <div class="voice-orb-ring ring2"></div>
+      <div class="voice-orb-ring ring3"></div>
+      <div class="voice-orb-core" id="voiceOrbCore">🎤</div>
+    </div>
+
+    <div class="voice-status" id="voiceStatus">Tap the orb to start</div>
+    <div class="voice-transcript" id="voiceTranscript"></div>
+
+    <div class="voice-waveform" id="voiceWaveform">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="voice-bot-reply" id="voiceBotReply"></div>
+
+    <div class="voice-controls">
+      <button class="voice-ctrl-btn" id="voiceOrbBtn" onclick="toggleVoiceOrb()">🎤 Tap to Speak</button>
+    </div>
+
+    <div class="voice-settings">
+      <div class="vs-row">
+        <label>Speed</label>
+        <input type="range" id="vsSpeed" min="0.5" max="2" step="0.1" value="1" oninput="updateVoiceSettings()" />
+        <span id="vsSpeedVal">1×</span>
+      </div>
+      <div class="vs-row">
+        <label>Pitch</label>
+        <input type="range" id="vsPitch" min="0.5" max="2" step="0.1" value="1" oninput="updateVoiceSettings()" />
+        <span id="vsPitchVal">1×</span>
+      </div>
+      <div class="vs-row">
+        <label>🔊 Read Replies</label>
+        <label class="toggle-switch">
+          <input type="checkbox" id="vsAutoRead" checked onchange="updateVoiceSettings()" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- ─── Main App ─── -->
+<div class="app-container">
+
+  <!-- ─── Sidebar ─── -->
+  <aside class="sidebar glass" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <span class="brand-icon">🎫</span>
+        <div>
+          <span class="brand-name">BookEasy</span>
+          <span class="brand-tag">Instant Tickets</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="user-card" id="userCard">
+      <div class="avatar" id="userAvatar">?</div>
+      <div class="user-info">
+        <span id="userName">Guest</span>
+        <span id="userEmail">Not logged in</span>
+      </div>
+    </div>
+
+    <div class="sidebar-actions">
+      <button class="sidebar-btn active" id="btnShowChat" onclick="showPanel('chat')">
+        <span>💬</span> Chat
+      </button>
+      <button class="sidebar-btn" id="btnShowEvents" onclick="showPanel('events')">
+        <span>🎪</span> Events
+      </button>
+      <button class="sidebar-btn" id="btnShowTickets" onclick="showPanel('tickets')">
+        <span>📋</span> My Tickets
+      </button>
+      <button class="sidebar-btn voice-nav-btn" id="btnVoice" onclick="openVoiceAssistant()">
+        <span>🗣️</span> Voice Assistant
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-auth" id="authBtn" onclick="openAuthModal()">🔐 Login</button>
+    </div>
+  </aside>
+
+  <!-- ─── Main Panel ─── -->
+  <main class="main-panel">
+
+    <!-- ─── Chat Panel ─── -->
+    <section class="panel" id="chatPanel">
+      <div class="panel-header">
+        <div class="bot-status">
+          <div class="bot-avatar">🤖</div>
+          <div>
+            <strong>BookEasy Bot</strong>
+            <span class="status-dot">● Online</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn tts-toggle" id="ttsToggleBtn" title="Toggle voice replies" onclick="toggleAutoRead()">🔊</button>
+          <button class="icon-btn" id="clearChatBtn" title="Clear chat" onclick="clearChat()">🗑️</button>
+          <button class="icon-btn sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar">☰</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <!-- Messages injected here -->
+      </div>
+
+      <div class="typing-indicator hidden" id="typingIndicator">
+        <div class="bot-bubble-mini">🤖</div>
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="speaking-bar hidden" id="speakingBar">
+        <div class="speaking-icon">🔊</div>
+        <div class="speaking-waves">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <span class="speaking-label">Speaking...</span>
+        <button class="stop-speaking" onclick="stopSpeaking()">⏹</button>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="quick-actions" id="quickActions">
+          <button onclick="sendQuick('Show events')">🎪 Events</button>
+          <button onclick="sendQuick('Book tickets')">🎫 Book</button>
+          <button onclick="sendQuick('My tickets')">📋 Tickets</button>
+          <button onclick="sendQuick('Help')">❓ Help</button>
+        </div>
+        <div class="input-row">
+          <button class="mic-btn" id="micBtn" title="Voice input" onclick="toggleVoice()">🎤</button>
+          <textarea id="chatInput" placeholder="Type a message or click 🎤 to speak..." rows="1"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Events Panel ─── -->
+    <section class="panel hidden" id="eventsPanel">
+      <div class="panel-header">
+        <h2>🎪 Available Events</h2>
+      </div>
+      <div class="events-grid" id="eventsGrid">
+        <div class="loading-spinner">Loading events...</div>
+      </div>
+    </section>
+
+    <!-- ─── Tickets Panel ─── -->
+    <section class="panel hidden" id="ticketsPanel">
+      <div class="panel-header">
+        <h2>📋 My Bookings</h2>
+        <button class="btn-sm" onclick="refreshTickets()">↻ Refresh</button>
+      </div>
+      <div class="tickets-list" id="ticketsList">
+        <div class="empty-state">
+          <span>🎫</span>
+          <p>No bookings yet.<br/>Chat with the bot to book tickets!</p>
+          <button class="btn-primary btn-sm" onclick="showPanel('chat')">Start Booking</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
